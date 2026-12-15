@@ -1,0 +1,42 @@
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: otel                      # the Service is called otel-collector
+  namespace: monitoring
+spec:
+  mode: deployment
+  config:
+    receivers:
+      otlp:
+        protocols:
+          http:
+            endpoint: 0.0.0.0:4318
+    processors:
+      # Wait for the whole trace, then decide
+      tail_sampling:
+        decision_wait: 10s
+        policies:
+          - name: every-error
+            type: status_code
+            status_code:
+              status_codes: [ERROR]
+          - name: every-slow-request
+            type: latency
+            latency:
+              threshold_ms: 1000
+          - name: some-of-the-rest
+            type: probabilistic
+            probabilistic:
+              sampling_percentage: 20
+      batch: {}
+    exporters:
+      otlp:
+        endpoint: tempo.monitoring.svc:4317
+        tls:
+          insecure: true
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [tail_sampling, batch]
+          exporters: [otlp]

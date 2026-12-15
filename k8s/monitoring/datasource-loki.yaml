@@ -13,3 +13,11 @@ data:
         uid: loki
         type: loki
         url: http://loki-gateway.monitoring.svc
+        jsonData:
+          # From a log line to its trace. $$ is a normal $ in this file.
+          derivedFields:
+            - name: Trace
+              matcherRegex: '"trace_id":"(\w+)"'
+              url: $${__value.raw}
+              datasourceUid: tempo
+              urlDisplayLabel: Open the trace
