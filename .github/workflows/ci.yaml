@@ -19,6 +19,7 @@ env:
   AWS_REGION: eu-west-1
   BACKEND_IMAGE: book-review-backend
   FRONTEND_IMAGE: book-review-frontend
+  DOCKER_BUILD_RECORD_UPLOAD: false   # build records contain your registry address
 
 jobs:
   lint:
