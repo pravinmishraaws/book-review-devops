@@ -1,0 +1,13 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: book-review-backend
+  namespace: book-review
+spec:
+  selector:
+    matchLabels:
+      app: book-review-backend     # a label on the Service
+  endpoints:
+    - port: http                   # the name of the Service port
+      path: /metrics
+      interval: 15s

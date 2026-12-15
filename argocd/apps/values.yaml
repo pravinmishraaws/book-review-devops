@@ -32,3 +32,8 @@ apps:
           value: "{{ .Values.registry }}/book-review-backend"
         - name: frontend.image.repository
           value: "{{ .Values.registry }}/book-review-frontend"
+
+  monitoring:
+    namespace: monitoring
+    syncWave: "1"
+    path: k8s/monitoring
