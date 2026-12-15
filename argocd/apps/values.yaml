@@ -37,3 +37,8 @@ apps:
     namespace: monitoring
     syncWave: "1"
     path: k8s/monitoring
+
+  mailpit:
+    namespace: mailpit
+    syncWave: "1"
+    path: k8s/mailpit

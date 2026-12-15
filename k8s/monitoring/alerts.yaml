@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: book-review
+  namespace: book-review
+spec:
+  groups:
+    - name: book-review
+      rules:
+        - alert: PodCrashLooping
+          expr: |
+            max by (namespace, pod) (
+              max_over_time(kube_pod_container_status_waiting_reason{
+                namespace="book-review", reason="CrashLoopBackOff"}[2m])
+            ) >= 1
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.pod }} crashes again and again"
+            description: "Run: kubectl logs {{ $labels.pod }} -n book-review --previous"
