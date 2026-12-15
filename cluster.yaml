@@ -1,0 +1,32 @@
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: book-review
+  region: eu-west-1
+  version: "1.36"
+
+# We manage the nodes ourselves in this course. A later eksctl version turns Auto Mode on by default.
+autoModeConfig:
+  enabled: false
+
+managedNodeGroups:
+  - name: standard-nodes
+    instanceType: t3.medium
+    desiredCapacity: 2
+    minSize: 1
+    maxSize: 3
+    volumeSize: 20
+    disableIMDSv1: true       # require IMDSv2
+
+# Give each add-on that needs AWS access its own IAM role, through Pod Identity
+addonsConfig:
+  autoApplyPodIdentityAssociations: true
+
+addons:
+  - name: eks-pod-identity-agent
+  - name: vpc-cni
+  - name: coredns
+  - name: kube-proxy
+  - name: metrics-server      # kubectl top, and the autoscaler in Lab 19
+  - name: aws-ebs-csi-driver  # disks for PostgreSQL in Lab 20

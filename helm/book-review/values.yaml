@@ -1,0 +1,107 @@
+backend:
+  replicaCount: 1
+  image:
+    repository: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/book-review-backend
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  env:
+    - name: PORT
+      value: "8080"
+    - name: LOG_LEVEL
+      value: "info"
+  readinessProbe:
+    enabled: true
+    path: /health
+    initialDelaySeconds: 10
+    periodSeconds: 5
+  livenessProbe:
+    enabled: true
+    path: /health
+    initialDelaySeconds: 15
+    periodSeconds: 10
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+  # Name of the Secret that holds the key `jwt-secret`
+  jwtSecretName: book-review-app
+  # false: sample data in memory. true: PostgreSQL, after the migration has run once.
+  database:
+    enabled: false
+
+frontend:
+  replicaCount: 1
+  image:
+    repository: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/book-review-frontend
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: LoadBalancer
+    annotations:
+      # Without this line, AWS creates an older Classic Load Balancer
+      service.beta.kubernetes.io/aws-load-balancer-type: nlb
+    port: 80
+    targetPort: 3000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  env:
+    - name: PORT
+      value: "3000"
+    - name: LOG_LEVEL
+      value: "info"
+  readinessProbe:
+    enabled: true
+    path: /
+    initialDelaySeconds: 10
+    periodSeconds: 5
+  livenessProbe:
+    enabled: true
+    path: /
+    initialDelaySeconds: 15
+    periodSeconds: 10
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+
+postgresql:
+  auth:
+    username: bookreview
+    database: bookreviews
+    existingSecret: book-review-db-credentials
+    secretKeys:
+      adminPasswordKey: postgres-password
+      userPasswordKey: password
+  primary:
+    persistence:
+      size: 8Gi
+
+migrations:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "18-alpine"
+
+smokeTest:
+  enabled: true
+  image:
+    repository: curlimages/curl
+    tag: "8.10.1"

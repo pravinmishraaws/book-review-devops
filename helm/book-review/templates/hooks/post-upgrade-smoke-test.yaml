@@ -1,0 +1,32 @@
+{{- if .Values.smokeTest.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-smoke-test
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "book-review.labels" . | nindent 4 }}
+    app.kubernetes.io/component: smoke-test
+  annotations:
+    "helm.sh/hook": post-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        {{- include "book-review.labels" . | nindent 8 }}
+        app.kubernetes.io/component: smoke-test
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: smoke-test
+        image: "{{ .Values.smokeTest.image.repository }}:{{ .Values.smokeTest.image.tag }}"
+        command:
+          - sh
+          - -c
+          - |
+            curl --fail --silent --show-error --retry 5 --retry-delay 3 \
+              http://{{ include "book-review.componentFullname" (dict "Release" .Release "Chart" .Chart "component" "backend") }}.{{ .Release.Namespace }}.svc.cluster.local/health
+{{- end }}

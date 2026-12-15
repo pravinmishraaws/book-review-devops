@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "book-review.componentFullname" (dict "Release" .Release "Chart" .Chart "component" "frontend") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "book-review.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontend
+    app: {{ include "book-review.componentFullname" (dict "Release" .Release "Chart" .Chart "component" "frontend") }}
+  {{- with .Values.frontend.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.frontend.service.type }}
+  selector:
+    {{- include "book-review.selectorLabels" (dict "Release" .Release "Chart" .Chart "component" "frontend") | nindent 4 }}
+  ports:
+  - name: http
+    port: {{ .Values.frontend.service.port }}
+    targetPort: {{ .Values.frontend.service.targetPort }}
+    protocol: TCP

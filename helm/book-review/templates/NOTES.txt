@@ -1,0 +1,13 @@
+Book Review App
+Chart version: {{ .Chart.Version }}
+App version:   {{ .Chart.AppVersion }}
+Release:       {{ .Release.Name }}
+Namespace:     {{ .Release.Namespace }}
+
+Get the application URL:
+  kubectl get service \
+    {{ include "book-review.componentFullname" (dict "Release" .Release "Chart" .Chart "component" "frontend") }} \
+    -n {{ .Release.Namespace }}
+
+Check all pods:
+  kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}

@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+.next/
+.env
+*.tgz
+helm/book-review/charts/
+labs/*/finished/helm/book-review/charts/
+
+# These files hold your AWS account ID. Keep them out of a public repo.
+iam/

@@ -1,0 +1,99 @@
+{{- if .Values.migrations.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migration
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "book-review.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migration
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        {{- include "book-review.labels" . | nindent 8 }}
+        app.kubernetes.io/component: migration
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: migration
+        image: "{{ .Values.migrations.image.repository }}:{{ .Values.migrations.image.tag }}"
+        env:
+        - name: PGHOST
+          value: {{ printf "%s-postgresql" .Release.Name | quote }}
+        - name: PGPORT
+          value: "5432"
+        - name: PGUSER
+          value: {{ .Values.postgresql.auth.username | quote }}
+        - name: PGDATABASE
+          value: {{ .Values.postgresql.auth.database | quote }}
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.postgresql.auth.existingSecret }}
+              key: {{ .Values.postgresql.auth.secretKeys.userPasswordKey }}
+        command:
+          - sh
+          - -c
+          - |
+            set -e
+            echo "Waiting for PostgreSQL to accept connections..."
+            for i in $(seq 1 60); do
+              pg_isready --quiet --timeout=3 && break
+              echo "  not ready yet ($i/60)"
+              sleep 5
+            done
+            pg_isready --timeout=3
+            echo "Applying migration..."
+            psql --variable=ON_ERROR_STOP=1 <<'SQL'
+            CREATE TABLE IF NOT EXISTS users (
+              id             SERIAL PRIMARY KEY,
+              name           TEXT NOT NULL,
+              email          TEXT NOT NULL UNIQUE,
+              password_hash  TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS books (
+              id      SERIAL PRIMARY KEY,
+              title   TEXT NOT NULL UNIQUE,
+              author  TEXT NOT NULL,
+              rating  REAL NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS reviews (
+              id          SERIAL PRIMARY KEY,
+              user_id     INTEGER     NOT NULL REFERENCES users (id),
+              book_id     INTEGER     NOT NULL REFERENCES books (id),
+              username    TEXT        NOT NULL,
+              rating      INTEGER     NOT NULL CHECK (rating BETWEEN 1 AND 5),
+              comment     TEXT        NOT NULL,
+              created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+
+            -- Sample data. Log in as john@example.com with password123.
+            INSERT INTO users (name, email, password_hash) VALUES
+              ('John Doe', 'john@example.com', '$2b$10$0O3cM06CzdrtUcqtFmwXXep2yibXxSbhkILBRUgEqTuBSuSMigJl.')
+            ON CONFLICT DO NOTHING;
+
+            INSERT INTO books (title, author, rating) VALUES
+              ('The Pragmatic Programmer', 'Andrew Hunt', 4.8),
+              ('Clean Code', 'Robert C. Martin', 4.7),
+              ('JavaScript: The Good Parts', 'Douglas Crockford', 4.5)
+            ON CONFLICT DO NOTHING;
+
+            INSERT INTO reviews (user_id, book_id, username, rating, comment)
+            SELECT 1, b.id, 'John Doe', s.rating, s.comment
+            FROM (VALUES
+              ('The Pragmatic Programmer', 5, 'Fantastic book!'),
+              ('Clean Code', 4, 'Very insightful.')
+            ) AS s (title, rating, comment)
+            JOIN books b ON b.title = s.title
+            WHERE NOT EXISTS (SELECT 1 FROM reviews);
+            SQL
+            echo "Migration complete."
+{{- end }}
