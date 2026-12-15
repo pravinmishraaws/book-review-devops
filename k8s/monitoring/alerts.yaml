@@ -19,3 +19,15 @@ spec:
           annotations:
             summary: "{{ $labels.pod }} crashes again and again"
             description: "Run: kubectl logs {{ $labels.pod }} -n book-review --previous"
+
+        - alert: HighErrorRate
+          expr: |
+            sum by (namespace) (rate(http_requests_total{namespace="book-review", status=~"5.."}[5m]))
+              / sum by (namespace) (rate(http_requests_total{namespace="book-review"}[5m]))
+              > 0.01
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $value | humanizePercentage }} of the requests fail"
+            description: "Open the Book Review App dashboard in Grafana."
