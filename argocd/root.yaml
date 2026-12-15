@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/pravinmishraaws/book-review-devops.git
+    targetRevision: main
+    path: argocd/apps
+    helm:
+      parameters:
+        - name: registry
+          value: 123456789012.dkr.ecr.eu-west-1.amazonaws.com
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

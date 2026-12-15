@@ -1,0 +1,40 @@
+{{- range $name, $app := .Values.apps }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ $name }}
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ $app.syncWave | quote }}
+spec:
+  project: default
+  source:
+    {{- if $app.chart }}
+    repoURL: {{ $app.chartRepository }}
+    chart: {{ $app.chart }}
+    targetRevision: {{ $app.version | quote }}
+    {{- else }}
+    repoURL: {{ $.Values.repository }}
+    path: {{ $app.path }}
+    targetRevision: {{ $.Values.branch }}
+    {{- end }}
+    {{- with $app.helm }}
+    helm:
+      {{- tpl (toYaml .) $ | nindent 6 }}
+    {{- end }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ $app.namespace }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      {{- if $app.serverSideApply }}
+      - ServerSideApply=true
+      {{- end }}
+{{- end }}

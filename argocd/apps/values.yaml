@@ -1,0 +1,34 @@
+repository: https://github.com/pravinmishraaws/book-review-devops.git
+branch: main
+registry: set-by-the-parent   # argocd/root.yaml has the real value
+
+apps:
+  external-secrets:
+    namespace: external-secrets
+    syncWave: "-2"
+    chart: external-secrets
+    chartRepository: https://charts.external-secrets.io
+    version: 2.15.0
+    serverSideApply: true
+    helm:
+      parameters:
+        - name: serviceAccount.name
+          value: external-secrets-sa
+
+  book-review-secrets:
+    namespace: book-review
+    syncWave: "-1"
+    path: k8s/secrets
+
+  book-review:
+    namespace: book-review
+    syncWave: "0"
+    path: helm/book-review
+    helm:
+      valueFiles:
+        - ../values.production.yaml
+      parameters:
+        - name: backend.image.repository
+          value: "{{ .Values.registry }}/book-review-backend"
+        - name: frontend.image.repository
+          value: "{{ .Values.registry }}/book-review-frontend"

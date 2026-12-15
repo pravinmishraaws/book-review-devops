@@ -1,0 +1,4 @@
+apiVersion: v2
+name: apps
+description: One Argo CD Application for each entry in values.yaml
+version: 0.1.0
