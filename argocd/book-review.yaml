@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: book-review
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/pravinmishraaws/book-review-devops.git
+    targetRevision: main
+    path: helm/book-review
+    helm:
+      valueFiles:
+        - ../values.production.yaml
+      parameters:
+        - name: backend.image.repository
+          value: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/book-review-backend
+        - name: frontend.image.repository
+          value: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/book-review-frontend
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: book-review
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
