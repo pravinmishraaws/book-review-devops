@@ -1,0 +1,6 @@
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks-system      # uses the gitleaks that you installed
+        pass_filenames: false    # without this line, it scans nothing and passes
