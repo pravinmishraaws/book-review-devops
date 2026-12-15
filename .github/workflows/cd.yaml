@@ -1,0 +1,116 @@
+name: CD — Deploy to EKS
+
+on:
+  workflow_run:
+    workflows:
+      - "CI — Validate, Build and Push"
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Reason for manual deploy"
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-west-1
+  CLUSTER_NAME: book-review
+  HELM_RELEASE: book-review
+  HELM_NAMESPACE: book-review
+  CHART_VERSION: "0.2.0"
+
+jobs:
+  compute-tag:
+    name: Compute image tag
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    outputs:
+      image-tag: ${{ steps.image.outputs.sha }}
+    steps:
+      - name: Resolve image SHA
+        id: image
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            echo "sha=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    name: Deploy to production
+    runs-on: ubuntu-latest
+    needs: compute-tag
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    environment: production
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd  # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.PROD_AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-${{ github.run_id }}
+          mask-aws-account-id: true    # logs in a public repo can be read by anyone
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Set up Helm
+        uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310  # v5.0.1
+        with:
+          version: v4.3.0
+
+      - name: Update kubeconfig
+        run: |
+          aws eks update-kubeconfig \
+            --name ${{ env.CLUSTER_NAME }} \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Log in to ECR for Helm
+        run: |
+          aws ecr get-login-password --region ${{ env.AWS_REGION }} \
+            | helm registry login \
+              --username AWS \
+              --password-stdin \
+              ${{ vars.ECR_REGISTRY }}
+
+      - name: Deploy with Helm
+        run: |
+          helm upgrade ${{ env.HELM_RELEASE }} \
+            oci://${{ vars.ECR_REGISTRY }}/book-review-charts/book-review \
+            --version ${{ env.CHART_VERSION }} \
+            --install \
+            --namespace ${{ env.HELM_NAMESPACE }} \
+            --create-namespace \
+            --set backend.image.tag=${{ needs.compute-tag.outputs.image-tag }} \
+            --set frontend.image.tag=${{ needs.compute-tag.outputs.image-tag }} \
+            --reset-then-reuse-values \
+            --rollback-on-failure \
+            --timeout 10m
+
+      - name: Verify deployment
+        run: |
+          kubectl rollout status deployment/${{ env.HELM_RELEASE }}-backend \
+            --namespace ${{ env.HELM_NAMESPACE }} \
+            --timeout=120s
+          kubectl rollout status deployment/${{ env.HELM_RELEASE }}-frontend \
+            --namespace ${{ env.HELM_NAMESPACE }} \
+            --timeout=120s
+
+      - name: Print deployed image tags
+        run: |
+          echo "Deployed image tag: ${{ needs.compute-tag.outputs.image-tag }}"
+          echo "Commit SHA: ${{ needs.compute-tag.outputs.image-tag }}"
+          echo "Deployed by: ${{ github.actor }}"
+          echo "Triggered by: ${{ github.event_name }}"
