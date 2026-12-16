@@ -5,7 +5,7 @@ backend:
     enabled: true
   replicaCount: 2
   image:
-    tag: "e308734599e53b61ffc2fae23257cc3ad2c68dae"
+    tag: "e27a503e25caa8ef4a053e5ec06885ba2ce3fbbe"
   resources:
     requests:
       cpu: 500m
@@ -24,7 +24,7 @@ frontend:
     instrumentation.opentelemetry.io/inject-nodejs: "true"
   replicaCount: 2
   image:
-    tag: "e308734599e53b61ffc2fae23257cc3ad2c68dae"
+    tag: "e27a503e25caa8ef4a053e5ec06885ba2ce3fbbe"
   resources:
     requests:
       cpu: 200m
