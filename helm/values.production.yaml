@@ -1,4 +1,6 @@
 backend:
+  podAnnotations:
+    instrumentation.opentelemetry.io/inject-nodejs: "true"
   database:
     enabled: true
   replicaCount: 2

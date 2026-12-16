@@ -1,0 +1,21 @@
+apiVersion: opentelemetry.io/v1alpha1
+kind: Instrumentation
+metadata:
+  name: book-review
+  namespace: book-review
+spec:
+  exporter:
+    endpoint: http://otel-collector.monitoring.svc:4318
+  propagators:
+    - tracecontext
+    - baggage
+  nodejs:
+    env:
+      - name: OTEL_EXPORTER_OTLP_PROTOCOL
+        value: http/protobuf          # this protocol uses port 4318
+      - name: OTEL_METRICS_EXPORTER
+        value: none                   # Prometheus has the metrics
+      - name: OTEL_LOGS_EXPORTER
+        value: none                   # Loki has the logs
+      - name: OTEL_NODE_RESOURCE_DETECTORS
+        value: env,host,os
