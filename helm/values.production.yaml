@@ -20,6 +20,8 @@ backend:
     targetCPUUtilizationPercentage: 70
 
 frontend:
+  podAnnotations:
+    instrumentation.opentelemetry.io/inject-nodejs: "true"
   replicaCount: 2
   image:
     tag: "08eea23789efef84e5f38e0dc667f50445cb3780"

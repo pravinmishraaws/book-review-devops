@@ -1,0 +1,63 @@
+# The targets: 99.9% of requests succeed, and 95% finish within 500 ms, over 30 days.
+# Burn rate 1 uses the whole error budget in exactly 30 days.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: book-review-slo
+  namespace: book-review
+spec:
+  groups:
+    # The part of the requests that failed, for each time window
+    - name: book-review-slo-ratios
+      rules:
+        - record: book_review:error_ratio:rate5m
+          expr: |
+            sum by (namespace) (rate(http_requests_total{namespace="book-review", status=~"5.."}[5m]))
+              / sum by (namespace) (rate(http_requests_total{namespace="book-review"}[5m]))
+        - record: book_review:error_ratio:rate30m
+          expr: |
+            sum by (namespace) (rate(http_requests_total{namespace="book-review", status=~"5.."}[30m]))
+              / sum by (namespace) (rate(http_requests_total{namespace="book-review"}[30m]))
+        - record: book_review:error_ratio:rate1h
+          expr: |
+            sum by (namespace) (rate(http_requests_total{namespace="book-review", status=~"5.."}[1h]))
+              / sum by (namespace) (rate(http_requests_total{namespace="book-review"}[1h]))
+        - record: book_review:error_ratio:rate6h
+          expr: |
+            sum by (namespace) (rate(http_requests_total{namespace="book-review", status=~"5.."}[6h]))
+              / sum by (namespace) (rate(http_requests_total{namespace="book-review"}[6h]))
+        - record: book_review:error_ratio:rate3d
+          expr: |
+            sum by (namespace) (rate(http_requests_total{namespace="book-review", status=~"5.."}[3d]))
+              / sum by (namespace) (rate(http_requests_total{namespace="book-review"}[3d]))
+
+    # 0.001 is the error budget of a 99.9% target
+    - name: book-review-slo-alerts
+      rules:
+        - alert: AvailabilityFastBurn
+          expr: |
+            book_review:error_ratio:rate1h > (14.4 * 0.001)
+              and book_review:error_ratio:rate5m > (14.4 * 0.001)
+          labels:
+            severity: critical
+          annotations:
+            summary: "The error budget is burning very fast"
+            description: "At this speed, the budget for 30 days is gone in about 2 days. Act now. {{ $value | humanizePercentage }} of the requests failed in the last 1h."
+        - alert: AvailabilityMediumBurn
+          expr: |
+            book_review:error_ratio:rate6h > (6 * 0.001)
+              and book_review:error_ratio:rate30m > (6 * 0.001)
+          labels:
+            severity: critical
+          annotations:
+            summary: "The error budget is burning fast"
+            description: "At this speed, the budget for 30 days is gone in about 5 days. Act today. {{ $value | humanizePercentage }} of the requests failed in the last 6h."
+        - alert: AvailabilitySlowBurn
+          expr: |
+            book_review:error_ratio:rate3d > (1 * 0.001)
+              and book_review:error_ratio:rate6h > (1 * 0.001)
+          labels:
+            severity: warning
+          annotations:
+            summary: "The error budget is burning too fast"
+            description: "At this speed, we miss the target. Plan time to fix it. {{ $value | humanizePercentage }} of the requests failed in the last 3d."
