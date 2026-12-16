@@ -22,6 +22,7 @@ spec:
       labels:
         {{- include "book-review.selectorLabels" (dict "Release" .Release "Chart" .Chart "component" "backend") | nindent 8 }}
     spec:
+      serviceAccountName: {{ include "book-review.componentFullname" (dict "Release" .Release "Chart" .Chart "component" "backend") }}
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
