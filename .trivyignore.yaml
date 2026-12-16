@@ -1,0 +1,12 @@
+# Findings that we have read and accepted. Each one has a path, a reason and an end date.
+misconfigurations:
+  - id: KSV-0013
+    paths:
+      - "**/charts/postgresql/**"
+    statement: Third-party chart. The free Bitnami image has only the latest tag.
+    expired_at: 2027-06-30
+  - id: KSV-0125
+    paths:
+      - "**/charts/postgresql/**"
+    statement: Third-party chart. The image comes from Docker Hub, not from our ECR.
+    expired_at: 2027-06-30
