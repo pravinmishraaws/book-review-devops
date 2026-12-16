@@ -4,7 +4,9 @@
   "private": true,
   "description": "Book Review App: REST API",
   "main": "src/server.js",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node src/server.js",
     "lint": "eslint .",
@@ -15,6 +17,7 @@
     "bcryptjs": "^3.0.3",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
+    "lodash": "^4.17.20",
     "pg": "^8.23.1",
     "prom-client": "^15.1.3"
   },
