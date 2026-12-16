@@ -1,5 +1,5 @@
 # Audit: write a report, but allow the pod. Deny: refuse the pod.
-action: Audit
+action: Deny
 
 namespace: book-review
 registry: 123456789012.dkr.ecr.eu-west-1.amazonaws.com
