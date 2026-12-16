@@ -5,7 +5,7 @@ backend:
     enabled: true
   replicaCount: 2
   image:
-    tag: "579c7da8c6a8e93d85f6947f52ab8c694744e9d0"
+    tag: "08eea23789efef84e5f38e0dc667f50445cb3780"
   resources:
     requests:
       cpu: 500m
@@ -22,7 +22,7 @@ backend:
 frontend:
   replicaCount: 2
   image:
-    tag: "579c7da8c6a8e93d85f6947f52ab8c694744e9d0"
+    tag: "08eea23789efef84e5f38e0dc667f50445cb3780"
   resources:
     requests:
       cpu: 200m
