@@ -1,0 +1,117 @@
+# 1. Nobody talks to anybody
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: book-review
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# 2. Everybody may ask for names
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: book-review
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+# 3. Users -> frontend -> backend
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend
+  namespace: book-review
+spec:
+  podSelector:
+    matchLabels: { app: book-review-frontend }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - { protocol: TCP, port: 3000 }      # from the load balancer
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app: book-review-backend }
+      ports:
+        - { protocol: TCP, port: 8080 }
+---
+# 4. Frontend, smoke test and Prometheus -> backend -> database and Collector
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend
+  namespace: book-review
+spec:
+  podSelector:
+    matchLabels: { app: book-review-backend }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: book-review-frontend }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/component: smoke-test }
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: prometheus }
+      ports:
+        - { protocol: TCP, port: 8080 }
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: postgresql }
+      ports:
+        - { protocol: TCP, port: 5432 }
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: otel-collector }
+      ports:
+        - { protocol: TCP, port: 4318 }
+---
+# 5. The two jobs of our Helm chart
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: migration
+  namespace: book-review
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/component: migration }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: postgresql }
+      ports:
+        - { protocol: TCP, port: 5432 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: smoke-test
+  namespace: book-review
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/component: smoke-test }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app: book-review-backend }
+      ports:
+        - { protocol: TCP, port: 8080 }

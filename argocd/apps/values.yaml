@@ -51,3 +51,8 @@ apps:
       parameters:
         - name: registry
           value: "{{ .Values.registry }}"
+
+  network:
+    namespace: book-review
+    syncWave: "1"
+    path: k8s/network
