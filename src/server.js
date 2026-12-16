@@ -31,4 +31,3 @@ if (import.meta.main) {
   server.listen(port, () => log("info", "CloudNotes is ready", { port }));
   process.on("SIGTERM", () => server.close(() => process.exit(0)));
 }
-const unused = ;
