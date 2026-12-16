@@ -1,0 +1,33 @@
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: require-signed-images
+spec:
+  validationActions: [{{ .Values.action }}]
+  evaluation:
+    background:
+      enabled: false
+  autogen:
+    podControllers:
+      controllers: []         # check pods only: Argo CD owns the Deployments
+  {{- include "policies.match" . | nindent 2 }}
+  matchImageReferences:
+    - glob: "{{ .Values.registry }}/book-review-*"
+  credentials:
+    providers: [amazon]
+  validationConfigurations:
+    required: true
+    verifyDigest: true
+    mutateDigest: true        # run exactly the image that we checked
+  attestors:
+    - name: pipeline
+      cosign:
+        key:
+          data: |
+            {{- .Files.Get "cosign.pub" | trim | nindent 12 }}
+        ctlog:
+          insecureIgnoreTlog: true        # our signatures are not in the public log
+  validations:
+    - expression: >-
+        images.containers.map(i, verifyImageSignatures(i, [attestors.pipeline])).all(n, n > 0)
+      message: This image has no signature from our pipeline.
