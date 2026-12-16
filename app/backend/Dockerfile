@@ -6,6 +6,9 @@ RUN npm ci --omit=dev
 
 # Stage 2: only what the app needs at run time
 FROM node:24-slim
+# Install the latest security fixes, and remove npm: the app does not need it at run time
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
