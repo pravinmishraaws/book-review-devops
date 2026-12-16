@@ -205,6 +205,25 @@ jobs:
           docker push ${{ steps.tags.outputs.backend }}
           docker push ${{ steps.tags.outputs.frontend }}
 
+      - name: Set up cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+
+      # Sign the digest, not the tag: somebody can move a tag to another image
+      - name: Sign the images
+        run: |
+          for IMAGE in ${{ steps.tags.outputs.backend }} ${{ steps.tags.outputs.frontend }}; do
+            DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+            trivy image --quiet --format spdx-json --output sbom.json "$IMAGE"
+
+            cosign sign --yes --key "$SIGNING_KEY" \
+              --signing-config signing-config.json "$DIGEST"
+            cosign attest --yes --key "$SIGNING_KEY" \
+              --signing-config signing-config.json \
+              --type spdxjson --predicate sbom.json "$DIGEST"
+          done
+        env:
+          SIGNING_KEY: awskms:///alias/book-review-cosign
+
       - name: Output image tags
         run: |
           echo "Backend:  ${{ steps.tags.outputs.backend }}"
