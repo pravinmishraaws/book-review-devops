@@ -1,0 +1,9 @@
+Release {{ .Release.Name }} is in namespace {{ .Release.Namespace }}.
+{{ if eq .Values.service.type "LoadBalancer" }}
+Get the address (it can take a few minutes):
+  kubectl get service {{ include "cloudnotes.fullname" . }} -n {{ .Release.Namespace }} \
+    -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+{{ else }}
+Open http://localhost:8080 after this command:
+  kubectl port-forward service/{{ include "cloudnotes.fullname" . }} -n {{ .Release.Namespace }} 8080:{{ .Values.service.port }}
+{{ end }}

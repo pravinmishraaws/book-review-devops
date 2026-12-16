@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cloudnotes
+description: CloudNotes, a small note-taking page
+type: application
+version: 0.1.0          # the chart
+appVersion: "1.0.0"     # the app

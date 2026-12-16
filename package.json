@@ -1,0 +1,13 @@
+{
+  "name": "cloudnotes",
+  "version": "1.0.0",
+  "description": "A small note-taking page for the course assignments",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/server.js",
+    "lint": "node --check src/server.js && node --check test/server.test.js",
+    "test": "node --test"
+  }
+}

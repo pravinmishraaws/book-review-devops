@@ -1,0 +1,33 @@
+replicaCount: 1
+
+image:
+  repository: ""        # required
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: LoadBalancer
+  port: 80
+  targetPort: 8080
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: nlb
+
+env:
+  - name: PORT
+    value: "8080"
+  - name: LOG_LEVEL
+    value: info
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+probes:
+  enabled: true
+  path: /health
+
+shutdownDelaySeconds: 10   # time for the load balancer to stop using a pod

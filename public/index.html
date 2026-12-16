@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CloudNotes</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; color: #1f2937; }
+    h1 { color: #15803d; }
+    form { display: flex; gap: .5rem; }
+    input { flex: 1; padding: .6rem; border: 1px solid #9ca3af; border-radius: 6px; font: inherit; }
+    button { padding: .6rem 1rem; border: 0; border-radius: 6px; background: #15803d; color: #fff; font: inherit; cursor: pointer; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: .5rem 0; border-bottom: 1px solid #e5e7eb; }
+    li button { background: none; color: #b91c1c; }
+    ul { padding: 0; }
+  </style>
+</head>
+<body>
+  <h1>CloudNotes</h1>
+  <form>
+    <input aria-label="New note" placeholder="Write a note" required maxlength="200">
+    <button>Add</button>
+  </form>
+  <ul></ul>
+  <script>
+    // The notes stay in this browser. Every pod serves the same page, so you can run as many as you like.
+    const list = document.querySelector("ul");
+    let notes = JSON.parse(localStorage.getItem("notes") ?? "[]");
+
+    function show() {
+      localStorage.setItem("notes", JSON.stringify(notes));
+      list.replaceChildren(...notes.map((text, i) => {
+        const item = document.createElement("li");
+        const remove = document.createElement("button");
+        remove.textContent = "Delete";
+        remove.onclick = () => { notes.splice(i, 1); show(); };
+        item.append(text, remove);
+        return item;
+      }));
+    }
+
+    document.querySelector("form").onsubmit = (event) => {
+      event.preventDefault();
+      const input = document.querySelector("input");
+      notes.unshift(input.value);
+      input.value = "";
+      show();
+    };
+    show();
+  </script>
+</body>
+</html>
