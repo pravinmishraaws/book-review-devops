@@ -42,3 +42,12 @@ apps:
     namespace: mailpit
     syncWave: "1"
     path: k8s/mailpit
+
+  policies:
+    namespace: kyverno
+    syncWave: "-1"
+    path: helm/policies
+    helm:
+      parameters:
+        - name: registry
+          value: "{{ .Values.registry }}"

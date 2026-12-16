@@ -1,0 +1,4 @@
+apiVersion: v2
+name: policies
+description: Security rules for the book-review namespace
+version: 0.1.0

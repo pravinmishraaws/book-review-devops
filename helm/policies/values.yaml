@@ -1,0 +1,14 @@
+# Audit: write a report, but allow the pod. Deny: refuse the pod.
+action: Audit
+
+namespace: book-review
+registry: 123456789012.dkr.ecr.eu-west-1.amazonaws.com
+
+# Images from outside our registry that we have read and accepted
+approvedImages:
+  - registry-1.docker.io/bitnami/postgresql:latest
+  - postgres:18-alpine
+  - curlimages/curl:8.10.1
+
+approvedPrefixes:
+  - "ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-nodejs:"

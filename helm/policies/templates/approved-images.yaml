@@ -1,0 +1,23 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-approved-images
+spec:
+  validationActions: [{{ .Values.action }}]
+  {{- include "policies.match" . | nindent 2 }}
+  variables:
+    - name: images
+      expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([])).map(c, c.image)
+  validations:
+    - expression: >-
+        variables.images.all(i,
+          i.startsWith("{{ .Values.registry }}/book-review-") ||
+          i in {{ toJson .Values.approvedImages }} ||
+          {{ toJson .Values.approvedPrefixes }}.exists(p, i.startsWith(p)))
+      message: This image is not on the approved list.
+    - expression: >-
+        variables.images.all(i,
+          !i.startsWith("{{ .Values.registry }}/") ||
+          (i.contains(":") && !i.endsWith(":latest")))
+      message: Use a version or a commit ID as the tag, not latest.

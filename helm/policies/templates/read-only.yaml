@@ -1,0 +1,12 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-read-only-files
+spec:
+  validationActions: [{{ .Values.action }}]
+  {{- include "policies.match" . | nindent 2 }}
+  validations:
+    - expression: >-
+        object.spec.containers.all(c,
+          c.?securityContext.?readOnlyRootFilesystem.orValue(false))
+      message: The app must not change its own files. Set readOnlyRootFilesystem to true.

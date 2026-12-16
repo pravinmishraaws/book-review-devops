@@ -1,0 +1,17 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-non-root
+spec:
+  validationActions: [{{ .Values.action }}]
+  {{- include "policies.match" . | nindent 2 }}
+  variables:
+    - name: podValue
+      expression: object.spec.?securityContext.?runAsNonRoot.orValue(false)
+    - name: containers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.containers.all(c,
+          c.?securityContext.?runAsNonRoot.orValue(variables.podValue))
+      message: Do not run as root. Set runAsNonRoot to true.
