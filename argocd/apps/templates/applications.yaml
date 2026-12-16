@@ -10,7 +10,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: {{ $app.syncWave | quote }}
 spec:
-  project: default
+  project: {{ $app.project | default "default" }}
   source:
     {{- if $app.chart }}
     repoURL: {{ $app.chartRepository }}

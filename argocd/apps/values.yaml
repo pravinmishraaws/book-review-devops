@@ -16,11 +16,13 @@ apps:
           value: external-secrets-sa
 
   book-review-secrets:
+    project: book-review
     namespace: book-review
     syncWave: "-1"
     path: k8s/secrets
 
   book-review:
+    project: book-review
     namespace: book-review
     syncWave: "0"
     path: helm/book-review
@@ -53,6 +55,7 @@ apps:
           value: "{{ .Values.registry }}"
 
   network:
+    project: book-review
     namespace: book-review
     syncWave: "1"
     path: k8s/network
