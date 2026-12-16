@@ -50,7 +50,7 @@ spec:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: monitoring }
           podSelector:
-            matchLabels: { app.kubernetes.io/name: otel-collector }
+            matchLabels: { app.kubernetes.io/component: opentelemetry-collector }
       ports:
         - { protocol: TCP, port: 4318 }
 ---
@@ -86,7 +86,7 @@ spec:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: monitoring }
           podSelector:
-            matchLabels: { app.kubernetes.io/name: otel-collector }
+            matchLabels: { app.kubernetes.io/component: opentelemetry-collector }
       ports:
         - { protocol: TCP, port: 4318 }
 ---
